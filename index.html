@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BEAVER TRADING · YouTube Vault</title>
+
+<script defer src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --primary:#c9a96e; --accent:#8bd5d0; --gold:#e7c98d;
+  --bg-primary:#090d12; --bg-secondary:#0d131a;
+  --bg-card:rgba(18,26,34,.88);
+  --text-primary:#f2f4f5; --text-secondary:#9baab4;
+  --border-color:rgba(201,169,110,.17);
+  --shadow-color:rgba(0,0,0,.36);
+  --danger:#ff5566; --transition:all .28s ease;
+}
+[data-theme="light"]{
+  --primary:#98733c; --accent:#367d79; --gold:#98733c;
+  --bg-primary:#edf1f2; --bg-secondary:#e3e9eb;
+  --bg-card:rgba(255,255,255,.94);
+  --text-primary:#17232a; --text-secondary:#64747c;
+  --border-color:rgba(152,115,60,.22); --shadow-color:rgba(23,35,42,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:"Exo 2",sans-serif; min-height:100vh; color:var(--text-primary);
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(139,213,208,.09), transparent 34%),
+    radial-gradient(ellipse at 20% 18%, rgba(201,169,110,.08), transparent 30%),
+    var(--bg-primary);
+  overflow-x:hidden;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:-1; opacity:.14;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:linear-gradient(to bottom,black,transparent 82%);
+}
+
+.topbar{
+  position:sticky; top:0; z-index:500;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:14px clamp(14px,3vw,32px);
+  background:linear-gradient(115deg,rgba(24,34,43,.96),rgba(15,23,30,.9));
+  border-bottom:1px solid var(--border-color);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+}
+[data-theme="light"] .topbar{
+  background:linear-gradient(115deg,rgba(255,255,255,.98),rgba(239,244,244,.94));
+}
+.topbar .brand{
+  display:flex; align-items:center; gap:10px;
+  font-family:"Orbitron",sans-serif; font-size:1.05rem; letter-spacing:1.5px;
+  color:var(--gold);
+}
+.topbar .brand i{ color:var(--primary); font-size:1.3rem; }
+.topbar .brand span{ display:none; }
+@media(min-width:640px){ .topbar .brand span{ display:inline; } }
+.topbar .actions{ margin-left:auto; display:flex; gap:10px; flex-wrap:wrap; }
+
+.btn{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:10px 16px; border-radius:11px; border:1px solid var(--border-color);
+  background:rgba(255,255,255,.035); color:var(--text-primary);
+  font-family:"Exo 2",sans-serif; font-weight:600; font-size:.85rem;
+  cursor:pointer; text-decoration:none; transition:var(--transition);
+}
+.btn:hover{ background:rgba(201,169,110,.14); color:var(--gold); border-color:var(--primary); }
+.btn-primary{ background:linear-gradient(110deg,#e8d2a4,#b08c53); color:#111820; border:none; }
+.btn-primary:hover{ background:linear-gradient(110deg,#f2dfb6,#c69d63); color:#111820; box-shadow:0 8px 22px rgba(201,169,110,.25); }
+.btn-danger{ color:var(--danger); }
+.btn-danger:hover{ background:rgba(255,85,102,.12); border-color:var(--danger); color:var(--danger); }
+.btn-icon{ padding:10px; width:42px; height:42px; justify-content:center; }
+
+.wrap{ padding:clamp(18px,3vw,36px); max-width:1400px; margin:0 auto; }
+
+.hero{
+  position:relative; overflow:hidden; padding:26px clamp(18px,3vw,36px);
+  border-radius:20px; margin-bottom:22px;
+  background:linear-gradient(115deg,rgba(24,34,43,.96),rgba(15,23,30,.86));
+  border:1px solid var(--border-color);
+  box-shadow:0 18px 45px rgba(0,0,0,.2);
+}
+[data-theme="light"] .hero{
+  background:linear-gradient(115deg,rgba(255,255,255,.98),rgba(239,244,244,.94));
+}
+.hero::after{
+  content:""; position:absolute; width:300px; height:180px; right:-80px; top:-100px;
+  background:radial-gradient(circle,rgba(201,169,110,.18),transparent 68%);
+  pointer-events:none;
+}
+.hero h1{
+  font-family:"Orbitron",sans-serif; font-size:clamp(1.1rem,2.4vw,1.6rem);
+  letter-spacing:1.5px; margin-bottom:6px;
+  background:linear-gradient(100deg,#f3dfb5,#b99a63 65%,#8bd5d0);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.hero p{ color:var(--text-secondary); font-size:.9rem; max-width:640px; }
+
+.connection-badge{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:5px 12px; border-radius:99px; font-size:.72rem; font-weight:700;
+  text-transform:uppercase; letter-spacing:1px; margin-top:10px;
+  background:rgba(139,213,208,.15); color:var(--accent);
+  border:1px solid rgba(139,213,208,.35);
+}
+.connection-badge.local{ background:rgba(255,170,60,.15); color:#ffaa3c; border-color:rgba(255,170,60,.4); }
+
+.add-box{
+  display:grid; grid-template-columns:1fr; gap:10px;
+  padding:18px; border-radius:16px; margin-bottom:24px;
+  background:var(--bg-card); border:1px solid var(--border-color);
+  box-shadow:0 12px 30px rgba(0,0,0,.14);
+}
+@media(min-width:768px){ .add-box{ grid-template-columns: 2fr 1.2fr 2fr auto; align-items:end; } }
+.add-box label{
+  display:block; font-size:.75rem; text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--text-secondary); margin-bottom:6px; font-weight:600;
+}
+.add-box input,
+.add-box select{
+  width:100%; padding:12px 14px; border-radius:11px;
+  background:var(--bg-secondary); border:1px solid var(--border-color);
+  color:var(--text-primary); font-size:.9rem; outline:none; font-family:"Exo 2",sans-serif;
+  transition:var(--transition);
+}
+.add-box input:focus,
+.add-box select:focus{ border-color:var(--primary); box-shadow:0 0 0 3px rgba(201,169,110,.09); }
+
+.new-cat-wrap{ display:none; margin-top:8px; }
+.new-cat-wrap.show{ display:block; }
+
+.preview-mini{
+  display:none; align-items:center; gap:12px; margin-top:10px;
+  padding:10px; border-radius:12px; background:rgba(0,0,0,.2);
+  border:1px solid var(--border-color);
+}
+.preview-mini.show{ display:flex; }
+.preview-mini img{ width:120px; aspect-ratio:16/9; object-fit:cover; border-radius:8px; }
+.preview-mini div{ font-size:.85rem; color:var(--text-secondary); }
+
+.search-box{
+  display:flex; align-items:center; gap:10px;
+  padding:0 16px; border-radius:12px;
+  background:var(--bg-card); border:1px solid var(--border-color);
+  margin-bottom:16px; box-shadow:0 8px 20px rgba(0,0,0,.1);
+  transition:var(--transition);
+}
+.search-box:focus-within{ border-color:var(--primary); box-shadow:0 0 0 3px rgba(201,169,110,.09); }
+.search-box i{ color:var(--text-secondary); font-size:.95rem; }
+.search-box input{
+  flex:1; padding:14px 0; background:transparent; border:none; outline:none;
+  color:var(--text-primary); font-size:.95rem; font-family:"Exo 2",sans-serif;
+}
+.search-box input::placeholder{ color:var(--text-secondary); }
+.search-clear{
+  background:none; border:none; color:var(--text-secondary); cursor:pointer;
+  font-size:1rem; padding:6px; display:none; transition:var(--transition);
+}
+.search-clear.show{ display:block; }
+.search-clear:hover{ color:var(--danger); }
+
+.filters{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  margin-bottom:20px;
+}
+.chip{
+  padding:8px 14px; border-radius:99px; border:1px solid var(--border-color);
+  background:rgba(255,255,255,.03); color:var(--text-secondary);
+  font-size:.8rem; font-weight:600; cursor:pointer; transition:var(--transition);
+  user-select:none; display:inline-flex; align-items:center; gap:6px;
+}
+.chip:hover{ color:var(--text-primary); border-color:var(--primary); }
+.chip.active{ background:rgba(201,169,110,.15); color:var(--gold); border-color:var(--primary); }
+
+.grid{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:18px;
+}
+.video-card{
+  position:relative; overflow:hidden; border-radius:16px;
+  background:linear-gradient(145deg,rgba(24,34,43,.94),rgba(14,21,28,.94));
+  border:1px solid rgba(201,169,110,.14);
+  box-shadow:0 12px 30px rgba(0,0,0,.14);
+  transition:var(--transition); display:flex; flex-direction:column;
+}
+[data-theme="light"] .video-card{
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(242,246,246,.96));
+}
+.video-card:hover{
+  transform:translateY(-5px); border-color:rgba(201,169,110,.5);
+  box-shadow:0 18px 38px rgba(0,0,0,.23), 0 0 25px rgba(201,169,110,.07);
+}
+.thumb{
+  position:relative; width:100%; aspect-ratio:16/9;
+  background:#0a1117 center/cover no-repeat;
+  cursor:pointer; overflow:hidden;
+}
+.thumb img{ width:100%; height:100%; object-fit:cover; transition:transform .5s ease; }
+.thumb:hover img{ transform:scale(1.05); }
+.thumb .play{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.55));
+  color:white; font-size:2.5rem; opacity:0; transition:var(--transition);
+}
+.thumb:hover .play{ opacity:1; }
+.thumb .play i{ text-shadow:0 0 20px rgba(0,0,0,.8); }
+
+.card-body{ padding:14px 16px 16px; flex:1; display:flex; flex-direction:column; gap:8px; }
+.card-title{
+  font-weight:700; font-size:.95rem; color:var(--text-primary);
+  line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.card-desc{
+  font-size:.78rem; color:var(--text-secondary); line-height:1.4;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+}
+.card-msg{
+  font-size:.78rem; color:var(--accent); font-style:italic;
+  border-left:2px solid var(--accent); padding-left:8px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.card-cat{
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:.7rem; text-transform:uppercase; letter-spacing:1.2px;
+  color:var(--gold); font-weight:700;
+  padding:4px 10px; border-radius:99px;
+  background:rgba(201,169,110,.1); border:1px solid rgba(201,169,110,.25);
+  align-self:flex-start;
+}
+.card-actions{
+  display:flex; gap:8px; margin-top:auto; padding-top:10px;
+  border-top:1px solid var(--border-color);
+}
+.card-actions .btn{ padding:8px 12px; font-size:.75rem; flex:1; justify-content:center; }
+
+.modal-overlay{
+  position:fixed; inset:0; z-index:2000;
+  background:rgba(2,7,11,.85); backdrop-filter:blur(9px);
+  display:flex; justify-content:center; align-items:center;
+  opacity:0; visibility:hidden; transition:var(--transition); padding:16px;
+}
+.modal-overlay.active{ opacity:1; visibility:visible; }
+.modal-content{
+  background:var(--bg-card); border-radius:20px; border:1px solid var(--border-color);
+  width:100%; max-width:820px; max-height:92vh; overflow:auto;
+  box-shadow:0 25px 80px rgba(0,0,0,.5);
+  transform:scale(.92) translateY(20px);
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1);
+}
+.modal-overlay.active .modal-content{ transform:scale(1) translateY(0); }
+.modal-header{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:18px 22px; border-bottom:1px solid var(--border-color);
+  position:sticky; top:0; background:var(--bg-card); z-index:2; border-radius:20px 20px 0 0;
+}
+.modal-header h2{
+  font-family:"Orbitron",sans-serif; font-size:1.05rem; color:var(--gold);
+  display:flex; align-items:center; gap:10px;
+}
+.modal-close{
+  background:none; border:none; color:var(--text-secondary); font-size:1.3rem;
+  cursor:pointer; transition:var(--transition); padding:6px;
+}
+.modal-close:hover{ color:var(--text-primary); transform:rotate(90deg); }
+.modal-body{ padding:20px 22px; display:grid; gap:16px; }
+.modal-body .field label{
+  display:block; font-size:.72rem; text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--text-secondary); margin-bottom:6px; font-weight:600;
+}
+.modal-body .field input,
+.modal-body .field textarea,
+.modal-body .field select{
+  width:100%; padding:11px 14px; border-radius:11px;
+  background:var(--bg-secondary); border:1px solid var(--border-color);
+  color:var(--text-primary); font-size:.9rem; font-family:"Exo 2",sans-serif; outline:none;
+  transition:var(--transition); resize:vertical;
+}
+.modal-body .field textarea{ min-height:70px; }
+.modal-body .field input:focus,
+.modal-body .field textarea:focus,
+.modal-body .field select:focus{ border-color:var(--primary); box-shadow:0 0 0 3px rgba(201,169,110,.09); }
+.modal-body .row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media(max-width:540px){ .modal-body .row{ grid-template-columns:1fr; } }
+.modal-body iframe{
+  width:100%; aspect-ratio:16/9; border:none; border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.3); background:#000;
+}
+.modal-footer{
+  padding:16px 22px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;
+  border-top:1px solid var(--border-color);
+}
+
+.empty{
+  text-align:center; padding:60px 20px; color:var(--text-secondary);
+  border:1px dashed var(--border-color); border-radius:18px;
+}
+.empty i{ font-size:3rem; color:var(--primary); opacity:.5; margin-bottom:14px; display:block; }
+
+.toast{
+  position:fixed; bottom:24px; left:50%; transform:translate(-50%,120%);
+  background:var(--bg-card); color:var(--text-primary);
+  border:1px solid var(--primary); padding:12px 22px; border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.4); z-index:3000;
+  transition:transform .4s ease; font-size:.9rem; font-weight:600;
+  display:flex; align-items:center; gap:10px; max-width:90vw;
+}
+.toast.show{ transform:translate(-50%,0); }
+.toast.error{ border-color:var(--danger); color:var(--danger); }
+.toast i{ color:var(--primary); }
+.toast.error i{ color:var(--danger); }
+
+.loading{ text-align:center; padding:40px; color:var(--text-secondary); }
+.loading i{ font-size:2rem; color:var(--primary); animation:spin 1s linear infinite; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+.cat-manage{ display:flex; flex-direction:column; gap:8px; }
+.cat-row{
+  display:flex; align-items:center; gap:8px;
+  padding:8px 10px; border-radius:10px;
+  background:var(--bg-secondary); border:1px solid var(--border-color);
+}
+.cat-row .name{ flex:1; font-size:.88rem; font-weight:600; }
+.cat-row .count{ font-size:.72rem; color:var(--text-secondary); }
+.cat-row .btn{ padding:6px 10px; font-size:.75rem; }
+.cat-actions{ display:flex; gap:6px; }
+
+.links-table{ width:100%; border-collapse:collapse; font-size:.82rem; }
+.links-table th, .links-table td{
+  text-align:left; padding:8px 10px; border-bottom:1px solid var(--border-color);
+  vertical-align:middle;
+}
+.links-table th{ color:var(--text-secondary); font-size:.72rem; text-transform:uppercase; letter-spacing:1px; }
+.links-table td .url{
+  color:var(--accent); word-break:break-all; font-family:monospace; font-size:.78rem;
+}
+.links-table td .status{ font-weight:700; font-size:.72rem; }
+.status.ok{ color:#4ade80; }
+.status.bad{ color:var(--danger); }
+
+@media(max-width:767px){
+  .grid{ grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
+  .hero{ padding:20px 16px; }
+  .links-table{ font-size:.75rem; }
+  .links-table th, .links-table td{ padding:6px; }
+}
+@media(max-width:420px){ .grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><i class="fas fa-play-circle"></i> <span>BEAVER</span> YouTube Vault</div>
+  <div class="actions">
+    <button class="btn btn-icon" id="themeToggle" title="Cambiar tema"><i class="fas fa-moon"></i></button>
+    <button class="btn" onclick="openCatManager()"><i class="fas fa-folder-tree"></i> Categorías</button>
+    <button class="btn" onclick="openLinksReview()"><i class="fas fa-link"></i> Revisar enlaces</button>
+    <button class="btn" onclick="saveProject()"><i class="fas fa-floppy-disk"></i> Guardar proyecto</button>
+    <button class="btn" onclick="loadProject()"><i class="fas fa-folder-open"></i> Cargar proyecto</button>
+    <button class="btn" onclick="downloadHTML()"><i class="fas fa-file-arrow-down"></i> Descargar HTML</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <h1>Biblioteca de Videos YouTube</h1>
+    <p>Guarda tus links de YouTube, organiza por categorías, agrega descripciones y mensajes, y descarga un HTML autónomo con todo.</p>
+    <div class="connection-badge" id="connectionBadge">
+      <i class="fas fa-circle-notch fa-spin"></i> Conectando...
+    </div>
+  </div>
+
+  <div class="add-box">
+    <div>
+      <label for="ytUrl"><i class="fab fa-youtube" style="color:#ff0000"></i> Link de YouTube</label>
+      <input type="url" id="ytUrl" placeholder="https://www.youtube.com/watch?v=... o youtu.be/..." />
+      <div class="preview-mini" id="previewMini">
+        <img id="previewImg" src="" alt="">
+        <div>
+          <strong id="previewId"></strong><br>
+          <span style="font-size:.75rem">Miniatura detectada ✅</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <label for="ytCategorySelect"><i class="fas fa-folder"></i> Categoría</label>
+      <select id="ytCategorySelect">
+        <option value="">— Selecciona categoría —</option>
+      </select>
+      <div class="new-cat-wrap" id="newCatWrap">
+        <input type="text" id="ytCategoryNew" placeholder="Escribe la nueva categoría..." />
+      </div>
+    </div>
+    <div>
+      <label for="ytTitle">Título (opcional)</label>
+      <input type="text" id="ytTitle" placeholder="Auto-detectar si lo dejas vacío" />
+    </div>
+    <button class="btn btn-primary" id="btnAdd"><i class="fas fa-plus"></i> Agregar</button>
+  </div>
+
+  <div class="search-box">
+    <i class="fas fa-search"></i>
+    <input type="text" id="searchInput" placeholder="Buscar por título, descripción, mensaje o categoría..." autocomplete="off" />
+    <button class="search-clear" id="searchClear" title="Limpiar búsqueda"><i class="fas fa-times-circle"></i></button>
+  </div>
+
+  <div class="filters" id="filters">
+    <div class="chip active" data-cat="all"><i class="fas fa-th"></i> Todos</div>
+  </div>
+
+  <div class="grid" id="videoGrid"></div>
+  <div id="emptyState" style="display:none" class="empty">
+    <i class="fas fa-video-slash"></i>
+    <p>No hay videos todavía. Pega un link de YouTube arriba para empezar.</p>
+  </div>
+  <div id="noResults" style="display:none" class="empty">
+    <i class="fas fa-search"></i>
+    <p>No se encontraron videos con ese criterio de búsqueda.</p>
+  </div>
+
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2><i class="fas fa-pen"></i> Editar video</h2>
+      <button class="modal-close" onclick="closeEditModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <div class="field">
+          <label>Título</label>
+          <input type="text" id="editTitle" />
+        </div>
+        <div class="field">
+          <label>Categoría</label>
+          <select id="editCategorySelect">
+            <option value="">— Selecciona categoría —</option>
+          </select>
+          <div class="new-cat-wrap" id="editNewCatWrap">
+            <input type="text" id="editCategoryNew" placeholder="Escribe la nueva categoría..." style="margin-top:8px;" />
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Link de YouTube</label>
+        <input type="url" id="editUrl" />
+      </div>
+      <div class="field">
+        <label>Descripción</label>
+        <textarea id="editDesc" placeholder="Descripción del video..."></textarea>
+      </div>
+      <div class="field">
+        <label>Mensaje personalizado</label>
+        <textarea id="editMsg" placeholder="Un mensaje o nota personal..."></textarea>
+      </div>
+      <div class="field">
+        <label>Vista previa</label>
+        <iframe id="editPreview" src="" allowfullscreen title="Preview"></iframe>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeEditModal()">Cancelar</button>
+      <button class="btn btn-primary" id="btnSaveEdit"><i class="fas fa-save"></i> Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VER -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2><i class="fas fa-play"></i> <span id="viewTitle">Video</span></h2>
+      <button class="modal-close" onclick="closeViewModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <iframe id="viewFrame" src="" allowfullscreen title="Video"></iframe>
+      <div id="viewDesc" style="color:var(--text-secondary);font-size:.88rem;line-height:1.5"></div>
+      <div id="viewMsg" style="color:var(--accent);font-style:italic;border-left:2px solid var(--accent);padding-left:10px;font-size:.85rem"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CATEGORÍAS -->
+<div class="modal-overlay" id="catModal">
+  <div class="modal-content" style="max-width:560px">
+    <div class="modal-header">
+      <h2><i class="fas fa-folder-tree"></i> Gestionar categorías</h2>
+      <button class="modal-close" onclick="closeCatManager()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.82rem;color:var(--text-secondary)">
+        Renombra o elimina categorías. Al renombrar, todos los videos de esa categoría se actualizan automáticamente.
+        Al eliminar, los videos pasan a <strong>General</strong> (no se borran).
+      </p>
+      <div class="cat-manage" id="catManageList"></div>
+      <div class="field">
+        <label>Nueva categoría</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="newCatName" placeholder="Nombre de la nueva categoría..." />
+          <button class="btn btn-primary" onclick="createCategory()"><i class="fas fa-plus"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REVISAR ENLACES -->
+<div class="modal-overlay" id="linksModal">
+  <div class="modal-content" style="max-width:900px">
+    <div class="modal-header">
+      <h2><i class="fas fa-link"></i> Revisar enlaces</h2>
+      <button class="modal-close" onclick="closeLinksReview()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.82rem;color:var(--text-secondary)">
+        Lista de todos los enlaces guardados. Puedes abrirlos o copiarlos. El estado se valida de forma básica (formato del ID).
+      </p>
+      <div style="overflow:auto">
+        <table class="links-table" id="linksTable">
+          <thead>
+            <tr><th>Título</th><th>Categoría</th><th>Enlace</th><th>Estado</th><th>Acciones</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="projectFileInput" accept="application/json,.json" style="display:none" />
+
+<div class="toast" id="toast"><i class="fas fa-check-circle"></i><span id="toastMsg"></span></div>
+
+<script>
+/* ============================================================
+   ESTADO
+   ============================================================ */
+let currentUser = null;
+let firebaseReady = false;
+let database = null;
+let auth = null;
+let videos = [];
+let editingId = null;
+let activeCategory = 'all';
+let searchTerm = '';
+let unsubscribeVideos = null;
+
+const LS_KEY = 'youtubeVault_videos';
+const LS_CATS = 'youtubeVault_categories';
+let manualCategories = [];
+
+const NEW_CAT_VALUE = '__NEW__';
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function getYouTubeId(url){
+  if(!url) return null;
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
+    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+    /^([a-zA-Z0-9_-]{11})$/
+  ];
+  for(const p of patterns){
+    const m = url.match(p);
+    if(m) return m[1];
+  }
+  return null;
+}
+function getThumb(id){ return `https://img.youtube.com/vi/${id}/hqdefault.jpg`; }
+function getEmbed(id){ return `https://www.youtube.com/embed/${id}?rel=0`; }
+function escapeHtml(str){
+  if(!str) return '';
+  return String(str).replace(/[&<>"']/g, s => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[s]));
+}
+function uid(){ return 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7); }
+
+function showToast(msg, error=false){
+  const t = document.getElementById('toast');
+  const m = document.getElementById('toastMsg');
+  const i = t.querySelector('i');
+  m.textContent = msg;
+  t.classList.toggle('error', error);
+  i.className = error ? 'fas fa-exclamation-circle' : 'fas fa-check-circle';
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function setConnectionBadge(mode, text){
+  const b = document.getElementById('connectionBadge');
+  b.className = 'connection-badge' + (mode === 'local' ? ' local' : '');
+  const icon = mode === 'local' ? 'fas fa-hdd' : 'fas fa-cloud';
+  b.innerHTML = `<i class="${icon}"></i> ${text}`;
+}
+
+/* ============================================================
+   TEMA
+   ============================================================ */
+function getTheme(){ return localStorage.getItem('theme') || 'dark'; }
+function setTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('theme', theme);
+  const icon = document.querySelector('#themeToggle i');
+  if(icon) icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+}
+document.getElementById('themeToggle').addEventListener('click', () => {
+  setTheme(getTheme() === 'dark' ? 'light' : 'dark');
+});
+setTheme(getTheme());
+
+/* ============================================================
+   PERSISTENCIA
+   ============================================================ */
+function loadFromLocal(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    videos = raw ? JSON.parse(raw) : [];
+  }catch(e){ videos = []; }
+  try{
+    const rawCats = localStorage.getItem(LS_CATS);
+    manualCategories = rawCats ? JSON.parse(rawCats) : [];
+  }catch(e){ manualCategories = []; }
+}
+function saveToLocal(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(videos)); }catch(e){}
+  try{ localStorage.setItem(LS_CATS, JSON.stringify(manualCategories)); }catch(e){}
+}
+
+function pushToFirebase(){
+  if(!firebaseReady || !currentUser) return;
+  const data = {};
+  videos.forEach(v => { data[v.id] = v; });
+  database.ref(`users/${currentUser.uid}/youtubeVideos`).set(data)
+    .catch(err => console.warn('No se pudo guardar en Firebase:', err));
+}
+
+/* ============================================================
+   CATEGORÍAS
+   ============================================================ */
+function getAllCategories(){
+  const fromVideos = videos.map(v => v.category).filter(Boolean);
+  const all = new Set([...fromVideos, ...manualCategories]);
+  return [...all].sort((a,b)=>a.localeCompare(b));
+}
+function countVideosInCategory(cat){
+  return videos.filter(v => v.category === cat).length;
+}
+
+function createCategory(){
+  const input = document.getElementById('newCatName');
+  const name = input.value.trim();
+  if(!name){ showToast('Escribe un nombre de categoría', true); return; }
+  if(getAllCategories().includes(name)){ showToast('Esa categoría ya existe', true); return; }
+  manualCategories.push(name);
+  saveToLocal();
+  input.value = '';
+  renderCatManagerList();
+  refreshCategorySelects();
+  renderCategories();
+  showToast('Categoría creada ✅');
+}
+
+function renameCategory(oldName){
+  const newName = prompt('Nuevo nombre para la categoría "' + oldName + '":', oldName);
+  if(newName === null) return;
+  const clean = newName.trim();
+  if(!clean){ showToast('Nombre vacío', true); return; }
+  if(clean === oldName) return;
+  if(getAllCategories().includes(clean)){ showToast('Esa categoría ya existe', true); return; }
+
+  videos.forEach(v => { if(v.category === oldName) v.category = clean; });
+  manualCategories = manualCategories.map(c => c === oldName ? clean : c);
+  if(activeCategory === oldName) activeCategory = clean;
+
+  saveToLocal();
+  pushToFirebase();
+  renderCatManagerList();
+  refreshCategorySelects();
+  renderCategories();
+  renderVideos();
+  showToast('Categoría renombrada ✅');
+}
+
+function deleteCategory(cat){
+  const count = countVideosInCategory(cat);
+  const msg = count > 0
+    ? `La categoría "${cat}" tiene ${count} video(s). Al eliminarla, esos videos pasarán a "General". ¿Continuar?`
+    : `¿Eliminar la categoría "${cat}"?`;
+  if(!confirm(msg)) return;
+
+  videos.forEach(v => { if(v.category === cat) v.category = 'General'; });
+  manualCategories = manualCategories.filter(c => c !== cat);
+  if(activeCategory === cat) activeCategory = 'all';
+
+  saveToLocal();
+  pushToFirebase();
+  renderCatManagerList();
+  refreshCategorySelects();
+  renderCategories();
+  renderVideos();
+  showToast('Categoría eliminada');
+}
+
+function renderCatManagerList(){
+  const cont = document.getElementById('catManageList');
+  const cats = getAllCategories();
+  if(cats.length === 0){
+    cont.innerHTML = `<p style="font-size:.85rem;color:var(--text-secondary);text-align:center;padding:10px">No hay categorías todavía.</p>`;
+    return;
+  }
+  cont.innerHTML = '';
+  cats.forEach(cat => {
+    const row = document.createElement('div');
+    row.className = 'cat-row';
+    row.innerHTML = `
+      <span class="name">${escapeHtml(cat)}</span>
+      <span class="count">${countVideosInCategory(cat)} video(s)</span>
+      <div class="cat-actions">
+        <button class="btn" title="Renombrar"><i class="fas fa-pen"></i></button>
+        <button class="btn btn-danger" title="Eliminar"><i class="fas fa-trash"></i></button>
+      </div>
+    `;
+    const [btnRename, btnDelete] = row.querySelectorAll('.cat-actions .btn');
+    btnRename.addEventListener('click', () => renameCategory(cat));
+    btnDelete.addEventListener('click', () => deleteCategory(cat));
+    cont.appendChild(row);
+  });
+}
+
+function openCatManager(){
+  renderCatManagerList();
+  document.getElementById('newCatName').value = '';
+  document.getElementById('catModal').classList.add('active');
+}
+function closeCatManager(){
+  document.getElementById('catModal').classList.remove('active');
+}
+
+/* ============================================================
+   SELECTOR DE CATEGORÍA
+   ============================================================ */
+function fillCategorySelect(selectEl, newCatWrapEl, selectedValue){
+  const cats = getAllCategories();
+  const current = selectedValue || '';
+  const isNew = current && !cats.includes(current);
+
+  selectEl.innerHTML = `<option value="">— Selecciona categoría —</option>`;
+  cats.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c;
+    opt.textContent = c;
+    if(c === current) opt.selected = true;
+    selectEl.appendChild(opt);
+  });
+  const newOpt = document.createElement('option');
+  newOpt.value = NEW_CAT_VALUE;
+  newOpt.textContent = '➕ Nueva categoría...';
+  if(isNew || current === NEW_CAT_VALUE) newOpt.selected = true;
+  selectEl.appendChild(newOpt);
+
+  const toggle = () => {
+    const showNew = selectEl.value === NEW_CAT_VALUE || isNew;
+    newCatWrapEl.classList.toggle('show', showNew);
+  };
+  selectEl.onchange = () => {
+    newCatWrapEl.classList.toggle('show', selectEl.value === NEW_CAT_VALUE);
+  };
+  toggle();
+
+  if(isNew){
+    const input = newCatWrapEl.querySelector('input');
+    if(input) input.value = current;
+  }
+}
+
+function getSelectedCategory(selectEl, newCatWrapEl, fallback='General'){
+  const val = selectEl.value;
+  if(val === NEW_CAT_VALUE){
+    const input = newCatWrapEl.querySelector('input');
+    return (input && input.value.trim()) || fallback;
+  }
+  return val || fallback;
+}
+
+/* ============================================================
+   AGREGAR / EDITAR / ELIMINAR VIDEOS
+   ============================================================ */
+async function addVideo(){
+  const urlInput = document.getElementById('ytUrl');
+  const url = urlInput.value.trim();
+  const catSelect = document.getElementById('ytCategorySelect');
+  const newCatWrap = document.getElementById('newCatWrap');
+  const category = getSelectedCategory(catSelect, newCatWrap, 'General');
+  const customTitle = document.getElementById('ytTitle').value.trim();
+
+  if(!url){ showToast('Pega un link de YouTube', true); return; }
+  const id = getYouTubeId(url);
+  if(!id){ showToast('Link de YouTube no válido', true); return; }
+
+  if(!getAllCategories().includes(category)) manualCategories.push(category);
+
+  const video = {
+    id: uid(),
+    url: `https://www.youtube.com/watch?v=${id}`,
+    title: customTitle || ('Video YouTube · ' + id),
+    category: category,
+    description: '',
+    message: '',
+    createdAt: Date.now()
+  };
+
+  videos.push(video);
+  saveToLocal();
+  pushToFirebase();
+
+  urlInput.value = '';
+  document.getElementById('ytTitle').value = '';
+  catSelect.value = '';
+  newCatWrap.classList.remove('show');
+  const newCatInput = newCatWrap.querySelector('input');
+  if(newCatInput) newCatInput.value = '';
+  hidePreview();
+
+  refreshCategorySelects();
+  renderCategories();
+  renderVideos();
+  showToast('Video agregado ✅');
+}
+
+async function deleteVideo(id){
+  if(!confirm('¿Eliminar este video?')) return;
+  videos = videos.filter(v => v.id !== id);
+  saveToLocal();
+  pushToFirebase();
+  refreshCategorySelects();
+  renderCategories();
+  renderVideos();
+  showToast('Video eliminado');
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function refreshCategorySelects(){
+  const selAdd = document.getElementById('ytCategorySelect');
+  if(selAdd) fillCategorySelect(selAdd, document.getElementById('newCatWrap'), selAdd.value);
+  const selEdit = document.getElementById('editCategorySelect');
+  if(selEdit) fillCategorySelect(selEdit, document.getElementById('editNewCatWrap'), selEdit.value);
+}
+
+function renderCategories(){
+  const cats = getAllCategories();
+  const filters = document.getElementById('filters');
+  const currentCat = activeCategory;
+
+  filters.innerHTML = `<div class="chip ${currentCat === 'all' ? 'active' : ''}" data-cat="all"><i class="fas fa-th"></i> Todos</div>`;
+  cats.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'chip' + (currentCat === c ? ' active' : '');
+    div.dataset.cat = c;
+    div.innerHTML = `<i class="fas fa-folder"></i> ${escapeHtml(c)}`;
+    filters.appendChild(div);
+  });
+
+  filters.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      activeCategory = chip.dataset.cat;
+      renderCategories();
+      renderVideos();
+    });
+  });
+}
+
+function renderVideos(){
+  const grid = document.getElementById('videoGrid');
+  const empty = document.getElementById('emptyState');
+  const noResults = document.getElementById('noResults');
+
+  let list = videos;
+
+  if(activeCategory !== 'all'){
+    list = list.filter(v => v.category === activeCategory);
+  }
+
+  if(searchTerm){
+    const term = searchTerm.toLowerCase();
+    list = list.filter(v =>
+      (v.title && v.title.toLowerCase().includes(term)) ||
+      (v.description && v.description.toLowerCase().includes(term)) ||
+      (v.message && v.message.toLowerCase().includes(term)) ||
+      (v.category && v.category.toLowerCase().includes(term))
+    );
+  }
+
+  list = [...list].sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  grid.innerHTML = '';
+
+  if(videos.length === 0){
+    empty.style.display = 'block';
+    noResults.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+
+  if(list.length === 0){
+    noResults.style.display = 'block';
+    return;
+  }
+  noResults.style.display = 'none';
+
+  list.forEach(v => {
+    const id = getYouTubeId(v.url);
+    if(!id) return;
+    const card = document.createElement('div');
+    card.className = 'video-card';
+    card.innerHTML = `
+      <div class="thumb" data-id="${v.id}">
+        <img src="${getThumb(id)}" alt="${escapeHtml(v.title)}" loading="lazy"
+             onerror="this.src='https://img.youtube.com/vi/${id}/mqdefault.jpg'">
+        <div class="play"><i class="fas fa-play-circle"></i></div>
+      </div>
+      <div class="card-body">
+        ${v.category ? `<span class="card-cat"><i class="fas fa-folder"></i> ${escapeHtml(v.category)}</span>` : ''}
+        <div class="card-title">${escapeHtml(v.title)}</div>
+        ${v.description ? `<div class="card-desc">${escapeHtml(v.description)}</div>` : ''}
+        ${v.message ? `<div class="card-msg">${escapeHtml(v.message)}</div>` : ''}
+        <div class="card-actions">
+          <button class="btn" data-action="view" data-id="${v.id}"><i class="fas fa-play"></i> Ver</button>
+          <button class="btn" data-action="edit" data-id="${v.id}"><i class="fas fa-pen"></i></button>
+          <button class="btn btn-danger" data-action="delete" data-id="${v.id}"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      if(action === 'view') openViewModal(id);
+      if(action === 'edit') openEditModal(id);
+      if(action === 'delete') deleteVideo(id);
+    });
+  });
+  grid.querySelectorAll('.thumb').forEach(t => {
+    t.addEventListener('click', () => openViewModal(t.dataset.id));
+  });
+}
+
+/* ============================================================
+   MODALES
+   ============================================================ */
+function openViewModal(id){
+  const v = videos.find(x => x.id === id);
+  if(!v) return;
+  const yid = getYouTubeId(v.url);
+  if(!yid) return;
+
+  document.getElementById('viewTitle').textContent = v.title || 'Video';
+  document.getElementById('viewFrame').src = getEmbed(yid);
+  document.getElementById('viewDesc').textContent = v.description || '';
+  document.getElementById('viewDesc').style.display = v.description ? 'block' : 'none';
+  document.getElementById('viewMsg').textContent = v.message ? '💬 ' + v.message : '';
+  document.getElementById('viewMsg').style.display = v.message ? 'block' : 'none';
+  document.getElementById('viewModal').classList.add('active');
+}
+function closeViewModal(){
+  document.getElementById('viewModal').classList.remove('active');
+  document.getElementById('viewFrame').src = '';
+}
+
+function openEditModal(id){
+  const v = videos.find(x => x.id === id);
+  if(!v) return;
+  editingId = id;
+  document.getElementById('editTitle').value = v.title || '';
+  document.getElementById('editUrl').value = v.url || '';
+  document.getElementById('editDesc').value = v.description || '';
+  document.getElementById('editMsg').value = v.message || '';
+
+  const sel = document.getElementById('editCategorySelect');
+  const wrap = document.getElementById('editNewCatWrap');
+  fillCategorySelect(sel, wrap, v.category || '');
+
+  const yid = getYouTubeId(v.url);
+  document.getElementById('editPreview').src = yid ? getEmbed(yid) : '';
+  document.getElementById('editModal').classList.add('active');
+}
+function closeEditModal(){
+  document.getElementById('editModal').classList.remove('active');
+  document.getElementById('editPreview').src = '';
+  editingId = null;
+}
+
+function saveEdit(){
+  if(!editingId) return;
+  const url = document.getElementById('editUrl').value.trim();
+  const yid = getYouTubeId(url);
+  if(!yid){ showToast('Link de YouTube no válido', true); return; }
+
+  const v = videos.find(x => x.id === editingId);
+  if(!v) return;
+
+  const sel = document.getElementById('editCategorySelect');
+  const wrap = document.getElementById('editNewCatWrap');
+  const category = getSelectedCategory(sel, wrap, 'General');
+  if(!getAllCategories().includes(category)) manualCategories.push(category);
+
+  v.url = `https://www.youtube.com/watch?v=${yid}`;
+  v.title = document.getElementById('editTitle').value.trim() || 'Video de YouTube';
+  v.category = category;
+  v.description = document.getElementById('editDesc').value.trim();
+  v.message = document.getElementById('editMsg').value.trim();
+
+  saveToLocal();
+  pushToFirebase();
+  closeEditModal();
+  refreshCategorySelects();
+  renderCategories();
+  renderVideos();
+  showToast('Cambios guardados ✅');
+}
+
+/* ============================================================
+   PREVIEW MINIATURA
+   ============================================================ */
+function showPreview(){
+  const url = document.getElementById('ytUrl').value.trim();
+  const id = getYouTubeId(url);
+  const mini = document.getElementById('previewMini');
+  if(id){
+    document.getElementById('previewImg').src = getThumb(id);
+    document.getElementById('previewId').textContent = id;
+    mini.classList.add('show');
+  } else {
+    hidePreview();
+  }
+}
+function hidePreview(){
+  const mini = document.getElementById('previewMini');
+  mini.classList.remove('show');
+  document.getElementById('previewImg').src = '';
+}
+
+/* ============================================================
+   GUARDAR / CARGAR PROYECTO (.json)
+   ============================================================ */
+function saveProject(){
+  const payload = {
+    app: 'youtube-vault',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    user: currentUser?.email || null,
+    videos: videos,
+    categories: getAllCategories()
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `youtube-vault-proyecto-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Proyecto guardado ✅');
+}
+
+function loadProject(){
+  const input = document.getElementById('projectFileInput');
+  input.value = '';
+  input.click();
+}
+
+function handleProjectFile(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!data || !Array.isArray(data.videos)){
+        showToast('Archivo no válido', true);
+        return;
+      }
+      if(!confirm('¿Reemplazar los videos actuales por los del archivo? (Se conservará una copia local de seguridad antes).')){
+        return;
+      }
+      const backup = { savedAt: Date.now(), videos: videos };
+      try{ localStorage.setItem('youtubeVault_backup_' + Date.now(), JSON.stringify(backup)); }catch(_){}
+
+      videos = data.videos;
+      manualCategories = Array.isArray(data.categories) ? data.categories : [];
+
+      saveToLocal();
+      pushToFirebase();
+      refreshCategorySelects();
+      renderCategories();
+      renderVideos();
+      showToast('Proyecto cargado ✅');
+    }catch(err){
+      console.warn(err);
+      showToast('No se pudo leer el archivo', true);
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ============================================================
+   REVISAR ENLACES
+   ============================================================ */
+function openLinksReview(){
+  const table = document.getElementById('linksTable');
+  const tbody = table.querySelector('tbody');
+  tbody.innerHTML = '';
+
+  if(videos.length === 0){
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:20px">No hay enlaces todavía.</td></tr>`;
+  } else {
+    videos.forEach(v => {
+      const yid = getYouTubeId(v.url);
+      const ok = !!yid;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHtml(v.title || '(sin título)')}</td>
+        <td>${escapeHtml(v.category || 'General')}</td>
+        <td><span class="url">${escapeHtml(v.url || '')}</span></td>
+        <td><span class="status ${ok ? 'ok' : 'bad'}">${ok ? 'Válido' : 'Inválido'}</span></td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <a class="btn" href="${escapeHtml(v.url)}" target="_blank" rel="noopener" style="padding:6px 10px;font-size:.72rem"><i class="fas fa-external-link-alt"></i></a>
+          <button class="btn" style="padding:6px 10px;font-size:.72rem" data-copy="${escapeHtml(v.url)}"><i class="fas fa-copy"></i></button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+    tbody.querySelectorAll('[data-copy]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const text = btn.dataset.copy;
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(text).then(()=>showToast('Enlace copiado ✅')).catch(()=>showToast('No se pudo copiar', true));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          try{ document.execCommand('copy'); showToast('Enlace copiado ✅'); }
+          catch(_){ showToast('No se pudo copiar', true); }
+          document.body.removeChild(ta);
+        }
+      });
+    });
+  }
+  document.getElementById('linksModal').classList.add('active');
+}
+function closeLinksReview(){
+  document.getElementById('linksModal').classList.remove('active');
+}
+
+/* ============================================================
+   DESCARGAR HTML (con categorías reflejadas)
+   ============================================================ */
+function downloadHTML(){
+  if(videos.length === 0){
+    showToast('No hay videos para descargar', true);
+    return;
+  }
+
+  const groups = {};
+  getAllCategories().forEach(c => { groups[c] = []; });
+
+  videos.forEach(v => {
+    const yid = getYouTubeId(v.url);
+    if(!yid) return;
+    const cat = v.category || 'General';
+    if(!groups[cat]) groups[cat] = [];
+    groups[cat].push({ ...v, yid });
+  });
+
+  const categoriesSorted = Object.keys(groups).filter(c => groups[c].length > 0).sort();
+  const userLabel = currentUser?.email || 'Biblioteca local';
+
+  let bodyHTML = '';
+  categoriesSorted.forEach(cat => {
+    bodyHTML += `<h2 class="cat-title"><i class="fas fa-folder-open"></i> ${escapeHtml(cat)} <span>(${groups[cat].length})</span></h2>`;
+    bodyHTML += `<div class="grid">`;
+    groups[cat].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).forEach(v => {
+      bodyHTML += `
+        <article class="video">
+          <a href="https://www.youtube.com/watch?v=${v.yid}" target="_blank" rel="noopener">
+            <img src="https://img.youtube.com/vi/${v.yid}/hqdefault.jpg" alt="${escapeHtml(v.title)}" loading="lazy">
+          </a>
+          <div class="body">
+            <h3>${escapeHtml(v.title)}</h3>
+            ${v.description ? `<p class="desc">${escapeHtml(v.description)}</p>` : ''}
+            ${v.message ? `<p class="msg">💬 ${escapeHtml(v.message)}</p>` : ''}
+            <a class="watch" href="https://www.youtube.com/watch?v=${v.yid}" target="_blank" rel="noopener">
+              <i class="fas fa-play"></i> Ver en YouTube
+            </a>
+          </div>
+        </article>`;
+    });
+    bodyHTML += `</div>`;
+  });
+
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Vault · ${escapeHtml(userLabel)}</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:"Exo 2",sans-serif; min-height:100vh; color:#f2f4f5;
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(139,213,208,.09), transparent 34%),
+    radial-gradient(ellipse at 20% 18%, rgba(201,169,110,.08), transparent 30%),
+    #090d12;
+}
+header{
+  padding:26px clamp(18px,3vw,40px);
+  background:linear-gradient(115deg,rgba(24,34,43,.96),rgba(15,23,30,.86));
+  border-bottom:1px solid rgba(201,169,110,.17);
+}
+h1{
+  font-family:"Orbitron",sans-serif; font-size:clamp(1.1rem,2.4vw,1.6rem);
+  background:linear-gradient(100deg,#f3dfb5,#b99a63 65%,#8bd5d0);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  letter-spacing:1.5px;
+}
+header p{ color:#9baab4; font-size:.85rem; margin-top:6px; }
+main{ padding:clamp(18px,3vw,40px); max-width:1400px; margin:0 auto; }
+.cat-title{
+  font-family:"Orbitron",sans-serif; font-size:1rem; color:#e7c98d;
+  margin:28px 0 14px; display:flex; align-items:center; gap:10px;
+  border-bottom:1px solid rgba(201,169,110,.17); padding-bottom:10px;
+}
+.cat-title:first-of-type{ margin-top:0; }
+.cat-title span{ color:#9baab4; font-size:.8rem; font-weight:400; }
+.grid{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:18px;
+}
+.video{
+  background:linear-gradient(145deg,rgba(24,34,43,.94),rgba(14,21,28,.94));
+  border:1px solid rgba(201,169,110,.14); border-radius:16px;
+  overflow:hidden; transition:transform .3s ease, border-color .3s ease;
+  box-shadow:0 12px 30px rgba(0,0,0,.14);
+  display:flex; flex-direction:column;
+}
+.video:hover{ transform:translateY(-5px); border-color:rgba(201,169,110,.5); }
+.video img{ width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }
+.video .body{ padding:14px 16px 16px; display:flex; flex-direction:column; gap:8px; flex:1; }
+.video h3{ font-size:.95rem; font-weight:700; line-height:1.35; }
+.video .desc{ color:#9baab4; font-size:.8rem; line-height:1.4; }
+.video .msg{
+  color:#8bd5d0; font-style:italic; font-size:.8rem;
+  border-left:2px solid #8bd5d0; padding-left:8px;
+}
+.video .watch{
+  margin-top:auto; display:inline-flex; align-items:center; gap:8px;
+  justify-content:center; padding:10px 14px; border-radius:10px;
+  background:linear-gradient(110deg,#e8d2a4,#b08c53); color:#111820;
+  font-weight:700; text-decoration:none; font-size:.82rem;
+  transition:filter .2s ease;
+}
+.video .watch:hover{ filter:brightness(1.1); }
+footer{
+  text-align:center; padding:26px 16px; color:#9baab4; opacity:.6;
+  font-size:.75rem; border-top:1px solid rgba(201,169,110,.17); margin-top:40px;
+}
+@media(max-width:420px){ .grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><i class="fas fa-play-circle" style="color:#c9a96e"></i> YOUTUBE VAULT</h1>
+  <p>${escapeHtml(userLabel)} · ${videos.length} video${videos.length===1?'':'s'} · ${categoriesSorted.length} categoría${categoriesSorted.length===1?'':'s'}</p>
+</header>
+<main>${bodyHTML}</main>
+<footer>© ${new Date().getFullYear()} · Beaver Trading · Biblioteca exportada</footer>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `youtube-vault-${new Date().toISOString().slice(0,10)}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('HTML descargado ✅');
+}
+
+/* ============================================================
+   INIT / EVENTOS
+   ============================================================ */
+function bindUI(){
+  document.getElementById('btnAdd').addEventListener('click', addVideo);
+  document.getElementById('ytUrl').addEventListener('input', showPreview);
+  document.getElementById('ytUrl').addEventListener('keydown', e => {
+    if(e.key === 'Enter') addVideo();
+  });
+  document.getElementById('btnSaveEdit').addEventListener('click', saveEdit);
+  document.getElementById('editUrl').addEventListener('input', e => {
+    const yid = getYouTubeId(e.target.value);
+    document.getElementById('editPreview').src = yid ? getEmbed(yid) : '';
+  });
+
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  searchInput.addEventListener('input', () => {
+    searchTerm = searchInput.value.trim();
+    searchClear.classList.toggle('show', searchTerm.length > 0);
+    renderVideos();
+  });
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    searchTerm = '';
+    searchClear.classList.remove('show');
+    renderVideos();
+    searchInput.focus();
+  });
+
+  document.getElementById('projectFileInput').addEventListener('change', e => {
+    handleProjectFile(e.target.files[0]);
+  });
+
+  ['viewModal','editModal','catModal','linksModal'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('click', e => {
+      if(e.target === e.currentTarget) el.classList.remove('active');
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){
+      closeViewModal(); closeEditModal(); closeCatManager(); closeLinksReview();
+    }
+  });
+}
+
+function initFirebase(){
+  try{
+    const firebaseConfig = {
+      apiKey: "AIzaSyB1Cs2os3tTfrMbYSAmDeJAGnP4tTtsFdw",
+      authDomain: "beaver-trading.firebaseapp.com",
+      databaseURL: "https://beaver-trading-default-rtdb.firebaseio.com",
+      projectId: "beaver-trading",
+      storageBucket: "beaver-trading.firebasestorage.app",
+      messagingSenderId: "926610131904",
+      appId: "1:926610131904:web:c147bd337bd12b4d085625",
+      measurementId: "G-1K51WWF2ZJ"
+    };
+    if(typeof firebase === 'undefined' || !firebase.initializeApp){
+      console.warn('Firebase no disponible. Modo local activo.');
+      return false;
+    }
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    database = firebase.database();
+    auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+    return true;
+  }catch(err){
+    console.warn('Firebase no inicializó:', err);
+    return false;
+  }
+}
+
+function startLocalMode(reason){
+  setConnectionBadge('local', 'Modo local · ' + (reason || 'sin sesión'));
+  loadFromLocal();
+  refreshCategorySelects();
+  renderCategories();
+  renderVideos();
+}
+
+window.addEventListener('load', function(){
+  bindUI();
+
+  loadFromLocal();
+  refreshCategorySelects();
+  renderCategories();
+  renderVideos();
+
+  const ok = initFirebase();
+  if(!ok){
+    startLocalMode('Firebase no disponible');
+    return;
+  }
+
+  auth.onAuthStateChanged(user => {
+    if(!user){
+      currentUser = null;
+      firebaseReady = false;
+      startLocalMode('sin sesión');
+      return;
+    }
+
+    currentUser = user;
+    firebaseReady = true;
+    setConnectionBadge('cloud', 'Nube · ' + (user.email || 'usuario'));
+
+    if(unsubscribeVideos) unsubscribeVideos();
+    unsubscribeVideos = database.ref(`users/${user.uid}/youtubeVideos`).on('value', snap => {
+      const data = snap.val() || {};
+      const cloudVideos = Object.values(data);
+
+      if(cloudVideos.length === 0 && videos.length > 0){
+        pushToFirebase();
+        refreshCategorySelects();
+        renderCategories();
+        renderVideos();
+        return;
+      }
+
+      if(cloudVideos.length > 0){
+        const map = {};
+        cloudVideos.forEach(v => { if(v && v.id) map[v.id] = v; });
+        videos.forEach(v => { if(v && v.id && !map[v.id]) map[v.id] = v; });
+        videos = Object.values(map);
+        saveToLocal();
+        refreshCategorySelects();
+        renderCategories();
+        renderVideos();
+      }
+    }, err => {
+      console.warn('Error leyendo nube:', err);
+      startLocalMode('error nube');
+    });
+  });
+});
+</script>
+</body>
+</html>
